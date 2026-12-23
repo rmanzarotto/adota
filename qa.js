@@ -364,23 +364,154 @@
   // 104, ou seja, a tela inteira passava limpa sempre. Agora a bateria espera
   // a tela parar de se mexer, e só então mede.
   async function assentar(limite) {
-    var teto = limite || 2600, passo = 110, gasto = 0, anterior = -1;
+    var teto = limite || 3200, passo = 110, gasto = 0, anterior = -1, marca = '';
     while (gasto < teto) {
       await esperar(passo); gasto += passo;
       var t = telaEl();
       if (!t) continue;
       var nos = t.querySelectorAll('.no'), mexendo = 0;
       for (var i = 0; i < nos.length; i++) if (animando(nos[i])) mexendo++;
-      if (mexendo === 0) return gasto;
-      if (mexendo === anterior && gasto >= 900) return gasto;  // parou de cair
+      // Contar quem anima não basta: numa tela com enfeite perpétuo a conta
+      // fica parada em 10 enquanto o painel ainda está entrando, e a medição
+      // sai no meio do caminho. Por isso a parada é de posição: só vale quando
+      // as caixas repetem as mesmas coordenadas de uma sondagem para a outra.
+      var assin = '';
+      for (var j = 0; j < nos.length; j++) {
+        var rr = nos[j].getBoundingClientRect();
+        assin += Math.round(rr.left) + ',' + Math.round(rr.top) + ';';
+      }
+      if (mexendo === 0 && assin === marca) return gasto;
+      if (assin === marca && gasto >= 900) return gasto;
+      marca = assin;
       anterior = mexendo;
     }
     return gasto;
   }
 
   // --- motor ----------------------------------------------------------------
+  // --- 5c. texto que nao cabe na propria largura ---------------------------
+  // O desenho nao quebra linha: white-space e pre. Entao um texto maior que a
+  // caixa escorre para a direita em silencio. So conta quando a sobra sai da
+  // tela ou encosta em alguem, que e quando da para ver.
+  function textoEscorre(nome, achados) {
+    var t = telaEl(); if (!t) return;
+    var base = t.getBoundingClientRect();
+    var todos = Array.prototype.slice.call(t.querySelectorAll('.no'));
+    Array.prototype.forEach.call(t.querySelectorAll('.no.tx'), function (tx) {
+      var r = ret(tx, base);
+      if (tx.scrollWidth - r.w <= 1) return;
+      if (animando(tx)) return;
+      var al = getComputedStyle(tx).textAlign;
+      var fim = r.x + tx.scrollWidth;
+      if (al === 'center') fim = r.x + r.w / 2 + tx.scrollWidth / 2;
+      else if (al === 'right') fim = r.x + r.w;
+      if (fim <= r.x + r.w + 1) return;
+      if (fim > TELA_W + 1) {
+        achados.push({
+          regra: 'texto sai pela lateral', tela: curta(nome),
+          o_que: '"' + texto(tx) + '" precisa de ' + tx.scrollWidth + ' px numa caixa de ' +
+            r.w + ' e passa ' + Math.round(fim - TELA_W) + ' px da borda da tela'
+        });
+        return;
+      }
+      for (var i = 0; i < todos.length; i++) {
+        var o = todos[i];
+        if (o === tx || tx.contains(o) || o.contains(tx)) continue;
+        if (ENFEITE.test(o.getAttribute('data-n') || '')) continue;
+        var c = ret(o, base);
+        if (c.w < 8 || c.h < 8) continue;
+        if (c.x < r.x + r.w - 1) continue;
+        if (c.x >= fim - 1) continue;
+        if (c.y + c.h < r.y + 2 || c.y > r.y + r.h - 2) continue;
+        if (animando(o)) continue;
+        achados.push({
+          regra: 'texto escorre sobre o vizinho', tela: curta(nome),
+          o_que: '"' + texto(tx) + '" precisa de ' + tx.scrollWidth + ' px numa caixa de ' + r.w +
+            ' e cobre ' + (o.getAttribute('data-n') || 'outro no') + ' por ' + Math.round(fim - c.x) + ' px'
+        });
+        return;
+      }
+    });
+  }
+
+  // --- 11. icone que ficou para tras ---------------------------------------
+  // Quando um bloco desce e o icone dele nao desce junto, ele pousa em cima de
+  // outra coisa. Medir contra a tinta do texto, nao contra a caixa: caixa de
+  // texto costuma sobrar vazia a direita e acusaria inocente.
+  function tinta(tx) {
+    var f = [];
+    try {
+      var rg = document.createRange();
+      rg.selectNodeContents(tx);
+      var cs = rg.getClientRects();
+      for (var i = 0; i < cs.length; i++) if (cs[i].width > 1 && cs[i].height > 1) f.push(cs[i]);
+    } catch (e) { }
+    return f;
+  }
+
+  // Um ícone tapado por superfície opaca desenhada depois dele não aparece na
+  // tela, e por isso não é defeito, mesmo que por baixo ele cruze um texto. É
+  // o caso da 11.5 e da 11.7: a folha de confirmação entra por cima do baralho
+  // e esconde os ícones do cartão. Sem z-index, quem vem depois pinta por cima,
+  // então basta a ordem do documento mais a cobertura geométrica.
+  function tapado(ic) {
+    var r = ic.getBoundingClientRect();
+    var pai = ic.parentNode;
+    if (!pai) return false;
+    var irmaos = pai.children;
+    var depois = false;
+    for (var i = 0; i < irmaos.length; i++) {
+      var o = irmaos[i];
+      if (o === ic) { depois = true; continue; }
+      if (!depois) continue;
+      if (o.classList.contains('tx') || o.classList.contains('ico')) continue;
+      var cor = getComputedStyle(o).backgroundColor || '';
+      var m = cor.match(/rgba?\(([^)]+)\)/);
+      if (!m) continue;
+      var p = m[1].split(',');
+      var alfa = p.length > 3 ? parseFloat(p[3]) : 1;
+      if (!(alfa >= 0.9)) continue;
+      if (parseFloat(getComputedStyle(o).opacity) < 0.9) continue;
+      var c = o.getBoundingClientRect();
+      if (c.left <= r.left + 1 && c.right >= r.right - 1 &&
+        c.top <= r.top + 1 && c.bottom >= r.bottom - 1) return true;
+    }
+    return false;
+  }
+
+  function iconeForaDoLugar(nome, achados) {
+    var t = telaEl(); if (!t) return;
+    var base = t.getBoundingClientRect();
+    var textos = Array.prototype.slice.call(t.querySelectorAll('.no.tx'));
+    Array.prototype.forEach.call(t.querySelectorAll('.no.ico'), function (ic) {
+      var r = ic.getBoundingClientRect();
+      if (r.width < 5) return;
+      if (animando(ic)) return;
+      if (tapado(ic)) return;
+      for (var i = 0; i < textos.length; i++) {
+        var tx = textos[i];
+        if (tx.contains(ic) || ic.contains(tx)) continue;
+        if (animando(tx)) continue;
+        var ink = tinta(tx);
+        for (var k = 0; k < ink.length; k++) {
+          var c = ink[k];
+          var larg = Math.min(r.right, c.right) - Math.max(r.left, c.left);
+          var alt = Math.min(r.bottom, c.bottom) - Math.max(r.top, c.top);
+          if (larg <= 2 || alt <= 2) continue;
+          achados.push({
+            regra: 'icone em cima do texto', tela: curta(nome),
+            o_que: 'icone em x' + Math.round(r.left - base.left) + ' y' + Math.round(r.top - base.top) +
+              ' cobre "' + texto(tx) + '" por ' + Math.round(larg) + 'x' + Math.round(alt) + ' px'
+          });
+          return;
+        }
+      }
+    });
+  }
+
   var POR_TELA = [abasAlcancaveis, alvosCobertos, alvosPequenos, acoesMortas,
-    textoVazando, textoInvade, textoCortado, semSaida, vetorVazando, estouraLargura];
+    textoVazando, textoInvade, textoEscorre, textoCortado, semSaida, vetorVazando,
+    estouraLargura, iconeForaDoLugar];
 
   async function varrerTema(tema, achados, soEssa) {
     if (global.AdotaNav.tema !== tema) {

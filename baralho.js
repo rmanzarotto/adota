@@ -708,7 +708,11 @@
       if (n === 'saldo') {
         trocarTexto(nos, si, cota > 0 ? cota + ' REST.' : 'SEM COTA');
       } else if (/^\d+ de \d+$/.test(String(sa.tx).trim())) {
-        trocarTexto(nos, si, (COTA_SEMANA - cota) + ' de ' + COTA_SEMANA);
+        // Esse número mora no cartão "SALDO DE COTA", com a pílula "RESTAM" e
+        // a linha sobre a renovação em 4 dias. Então é o que sobra, não o que
+        // foi gasto. Com a conta trocada a tela da comemoração abria dizendo
+        // "0 de 3 RESTAM" justamente quando a pessoa ainda tinha as três.
+        trocarTexto(nos, si, cota + ' de ' + COTA_SEMANA);
       } else if (/^SUPER MATCH · \d+ DE \d+ NESTA SEMANA$/.test(String(sa.tx).trim())) {
         trocarTexto(nos, si, 'SUPER MATCH · ' + (COTA_SEMANA - cota) + ' DE ' + COTA_SEMANA + ' NESTA SEMANA');
       }

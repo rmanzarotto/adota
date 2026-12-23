@@ -3,7 +3,7 @@
 Protótipo navegável de um aplicativo de adoção de animais. Roda no navegador,
 sem servidor e sem instalação: são arquivos estáticos.
 
-**Ver no ar:** https://SEU-USUARIO.github.io/adota/
+**Ver no ar:** https://rmanzarotto.github.io/adota/
 
 ## O que tem aqui
 

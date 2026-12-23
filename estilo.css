@@ -1,0 +1,598 @@
+/* Adota, navegável em HTML. Folha base.
+ * Tudo que o renderizador cria é posicionado em absoluto dentro de .tela,
+ * porque os dados vêm do Figma em coordenadas absolutas de 390 px de largura. */
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  background: #211a24;
+  color: #fff7fa;
+  font-family: Manrope, system-ui, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* --- tela ------------------------------------------------------------- */
+.tela {
+  position: relative;
+  width: 390px;
+  overflow: hidden;
+  background: #fff;
+  /* O texto não pode ser selecionável por arraste: atrapalha o swipe. */
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.no {
+  position: absolute;
+  /* Nenhum nó herda corte do pai: o corte vem pronto, no atributo cl. */
+}
+
+.tx {
+  white-space: pre-wrap;
+  word-break: normal;
+  overflow-wrap: break-word;
+  /* O Figma alinha o texto no topo da caixa por padrão. */
+}
+
+/* Camadas que preenchem o nó inteiro: gradiente, imagem, segundo fill. */
+.grad {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.img {
+  background-color: #ebd6e1;
+}
+
+.vet, .ico svg, .marca svg, .provedor svg, .status svg, .arco svg {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: block;
+}
+
+.elipse { border-radius: 50%; }
+
+/* --- folha de contato, só para conferência contra o Figma -------------- */
+.prova {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 48px;
+  padding: 48px;
+  align-items: flex-start;
+}
+
+.moldura { width: 390px; }
+
+.moldura > h2 {
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #c79bb0;
+  margin-bottom: 10px;
+}
+
+.moldura > .medida {
+  font-family: "DM Mono", ui-monospace, monospace;
+  font-size: 11px;
+  color: #8c4a68;
+  margin-top: 8px;
+}
+
+/* --- aparelho, para o navegável --------------------------------------- */
+.palco {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.aparelho {
+  position: relative;
+  width: 390px;
+  height: 844px;
+  border-radius: 46px;
+  overflow: hidden;
+  background: #000;
+  box-shadow: 0 2px 0 2px #2b2331, 0 0 0 10px #15111a,
+              0 40px 90px -20px rgba(0, 0, 0, 0.75);
+  flex: 0 0 auto;
+}
+
+/* A tela rola dentro do aparelho. */
+.viewport {
+  position: absolute;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.viewport::-webkit-scrollbar { display: none; }
+
+/* --- camadas que não rolam -------------------------------------------- */
+/* O cabeçalho e a barra de abas são levantados para cá na hora de assentar
+   a tela. Ficam irmãos da .viewport, não dentro dela, então o scroll do
+   conteúdo não os alcança. Largura travada em 390: os nós vêm do Figma em
+   coordenada absoluta e não podem escorregar. */
+.fixo {
+  position: absolute;
+  left: 0;
+  width: 390px;
+  overflow: visible;
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.fixo > * { pointer-events: auto; }
+/* Acima das áreas de toque do conteúdo, que são z-index 50. O cabeçalho e a
+   barra de abas são moldura fixa: o que rola passa por baixo e nunca rouba o
+   toque. Com 30 aqui, uma área de toque do conteúdo que passasse sob a barra
+   ganhava do dedo, e na 10 e na 17 a barra inteira ficava intocável: clicar
+   em Match abria o rolê que estava atrás. */
+.fixo-topo { top: 0; z-index: 60; }
+.fixo-base { bottom: 0; z-index: 60; }
+
+/* Véu atrás da pílula de abas: embaça e dissolve o conteúdo que passa pelas
+   folgas laterais, sem precisar saber a cor do fundo de cada tema. */
+.fixo-base .veu {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 46%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 46%);
+}
+/* Durante a transição as duas telas carregam o próprio cabeçalho, então as
+   camadas somem para não aparecer um terceiro por cima. */
+.aparelho.transicao .fixo { display: none; }
+
+/* Nó clicável: a área de toque vem das ligações do protótipo. */
+.alvo {
+  position: absolute;
+  cursor: pointer;
+  z-index: 50;
+  border-radius: inherit;
+}
+
+/* A pilha é o que rola dentro do aparelho. Durante a troca as duas telas
+   ficam empilhadas em absoluto, por isso a altura precisa ser travada. */
+.pilha { position: relative; min-height: 100%; }
+.pilha.trocando { overflow: hidden; }
+
+.alvo-frame { border-radius: 0; }
+
+/* Eco do toque, no ponto onde o dedo encostou. */
+.eco {
+  position: absolute;
+  width: 140px; height: 140px;
+  margin: 0;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(255,255,255,0.85), rgba(255,255,255,0) 68%);
+  pointer-events: none;
+}
+
+/* Rastro que o medalhão deixa enquanto o dedo arrasta a CTA.
+   O raio vem do próprio botão, por variável, porque a área de toque não tem
+   canto nenhum: com border-radius herdado o degradê saía quadrado nas pontas.
+   E quem anda é o enchimento de dentro, não o trilho: escalar o trilho
+   deformava os cantos arredondados junto com o degradê. */
+.trilho-arraste {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--raio-cta, 999px);
+  overflow: hidden;
+  pointer-events: none;
+  opacity: 0.5;
+}
+.trilho-arraste > i {
+  position: absolute;
+  top: 0; left: 0; bottom: 0;
+  width: 0;
+  display: block;
+  background: linear-gradient(90deg, rgba(255,255,255,0.3), rgba(255,255,255,0.06));
+}
+.alvo-arraste { touch-action: pan-y; }
+.alvo-arraste.arrastando { cursor: grabbing; }
+.alvo-arraste.pronto .trilho-arraste { opacity: 0.85; }
+
+/* Camadas de festa, sempre por cima e nunca clicáveis. */
+.clarao {
+  position: absolute; inset: 0;
+  pointer-events: none; z-index: 70; opacity: 0;
+}
+.onda {
+  position: absolute;
+  border-style: solid; border-radius: 50%;
+  pointer-events: none; z-index: 62;
+}
+.festa {
+  position: absolute; left: 0; top: 0; width: 390px;
+  pointer-events: none; z-index: 66;
+}
+.cintilas {
+  position: absolute; inset: 0;
+  pointer-events: none; z-index: 64;
+}
+
+/* Balões do Super Match. Sobem, balançam e estouram em cacos.
+   Ficam abaixo do confete e acima do conteúdo, para o estouro ler como
+   uma camada só e não como adesivo colado na frente de tudo. */
+.baloes {
+  position: absolute; inset: 0;
+  overflow: hidden;
+  pointer-events: none; z-index: 65;
+}
+/* O corpo é uma elipse quase redonda. A versão anterior afinava a base com
+   um raio composto e saía uma forma de gota, de coxinha; balão de verdade é
+   largo embaixo e só estreita no nó, que aqui é um triângulo à parte. */
+.balao {
+  position: absolute;
+  bottom: -90px;
+  border-radius: 50% 50% 50% 50% / 54% 54% 46% 46%;
+  background:
+    radial-gradient(circle at 33% 24%, rgba(255,255,255,0.80), rgba(255,255,255,0.16) 26%, transparent 50%),
+    radial-gradient(circle at 74% 82%, rgba(255,255,255,0.16), transparent 42%),
+    var(--cor, rgba(201,167,255,0.58));
+  box-shadow:
+    inset -3px -6px 12px -5px rgba(26,5,16,0.22),
+    inset 2px 3px 10px -4px rgba(255,255,255,0.45),
+    0 0 22px -8px var(--brilho, #c9a7ff);
+  will-change: transform, opacity;
+}
+/* O nó: um triângulo pequeno logo abaixo do corpo. */
+.balao::before {
+  content: '';
+  position: absolute;
+  left: 50%; top: 100%;
+  margin-left: -4.5px; margin-top: -2px;
+  width: 0; height: 0;
+  border-left: 4.5px solid transparent;
+  border-right: 4.5px solid transparent;
+  border-top: 7px solid var(--cor, rgba(201,167,255,0.58));
+}
+/* O barbante, desenhado sem elemento extra. */
+.balao::after {
+  content: '';
+  position: absolute;
+  left: 50%; top: 100%;
+  width: 1px; height: 22px;
+  margin-left: -0.5px; margin-top: 4px;
+  background: linear-gradient(180deg, var(--brilho, #c9a7ff), transparent);
+  opacity: 0.4;
+}
+.caco {
+  position: absolute;
+  width: 6px; height: 6px;
+  border-radius: 2px;
+  pointer-events: none;
+  will-change: transform, opacity;
+}
+.cintila {
+  position: absolute;
+  animation-name: cintila;
+  animation-iteration-count: infinite;
+  animation-timing-function: ease-in-out;
+  opacity: 0;
+}
+@keyframes cintila {
+  0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); }
+  45%      { opacity: 1; transform: scale(1) rotate(28deg); }
+}
+
+/* Brilho que varre a crista do super match. */
+.varredura {
+  position: absolute;
+  pointer-events: none; z-index: 61;
+  background: linear-gradient(100deg, transparent 0 38%,
+              rgba(255,255,255,0.4) 48%, transparent 58% 100%);
+  background-size: 300px 100%;
+  background-repeat: no-repeat;
+  mix-blend-mode: screen;
+}
+
+/* --- barra de apoio, fora do aparelho --------------------------------- */
+.palco { gap: 28px; flex-wrap: wrap; }
+
+.barra {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  width: 260px;
+  font-size: 12px;
+}
+.barra h1 {
+  font-family: "Plus Jakarta Sans", Manrope, system-ui, sans-serif;
+  font-size: 19px; font-weight: 800; letter-spacing: -0.03em;
+  color: #fff7fa;
+}
+.barra p { color: #a0708a; line-height: 1.5; }
+.barra .rotulo {
+  font-family: "DM Mono", ui-monospace, monospace;
+  font-size: 11px; color: #d2f556;
+  background: #1a0510; border-radius: 10px; padding: 9px 11px;
+  line-height: 1.4; word-break: break-word;
+}
+.barra select, .barra button {
+  font: inherit; font-family: Manrope, system-ui, sans-serif;
+  background: #2b2331; color: #fff7fa;
+  border: 1px solid #4a3f52; border-radius: 10px;
+  padding: 9px 11px; cursor: pointer;
+}
+.barra button:hover, .barra select:hover { border-color: #7c7086; }
+.barra .campo-barra {
+  display: flex; flex-direction: column; gap: 6px;
+  font-size: 11px; color: #a0708a; letter-spacing: 0.04em; text-transform: uppercase;
+}
+.barra .dica { color: #7a6a85; font-size: 11px; line-height: 1.6; }
+
+/* O seletor de temas dentro do app: a tela 20 foi desenhada com a opção rosa
+   marcada, então o aro mostra qual versão está de fato no ar. */
+.no.tema-escolhido {
+  outline: 2px solid #d2f556;
+  outline-offset: 1px;
+  border-radius: 20px;
+}
+.barra kbd {
+  font-family: "DM Mono", ui-monospace, monospace;
+  background: #1a0510; border-radius: 4px; padding: 1px 5px; color: #c79bb0;
+}
+
+/* --- criação de conta: campos de verdade --------------------------------
+   As telas 05.9 e 05.95 são iguais nas três versões, então a paleta daqui é
+   a da entrada: fundo escuro, tinta clara, lima na ação e coral no erro. */
+.campo-real {
+  position: absolute;
+  margin: 0; padding: 0;
+  background: transparent; border: 0; outline: none;
+  color: #fff7fa;
+  letter-spacing: -0.01em;
+  caret-color: #d2f556;
+  z-index: 44;
+}
+.campo-real::placeholder { color: #b98ba2; opacity: 1; }
+.campo-real::-ms-reveal, .campo-real::-ms-clear { display: none; }
+
+.no.campo-errado { outline: 1.5px solid #ff7d5c; outline-offset: -1px; }
+
+/* Fio lima no pé do poço, em pseudo-elemento e não em box-shadow: o nó já
+   carrega o box-shadow do próprio contorno em estilo inline, que venceria. */
+.no.campo-aceso::after {
+  content: '';
+  position: absolute;
+  left: 14px; right: 14px; bottom: 0;
+  height: 2px;
+  background: #d2f556;
+  border-radius: 2px;
+}
+.no.rotulo-aceso { color: #d2f556 !important; }
+
+.erro-campo {
+  position: absolute; margin: 0; z-index: 44;
+  font-family: Manrope, system-ui, sans-serif;
+  font-size: 11px; font-weight: 600; line-height: 15px;
+  color: #ff7d5c;
+  display: none;
+}
+.erro-campo.ver { display: block; }
+.erro-campo.erro-centro { text-align: center; }
+.erro-campo.erro-rotulo {
+  text-align: right; font-size: 10px; font-weight: 800;
+  letter-spacing: 0.1em; text-transform: uppercase;
+}
+.no.aceite-errado { border-color: #ff7d5c !important; }
+
+.aceite-real {
+  position: absolute;
+  width: 44px; height: 44px;
+  margin: 0; padding: 0;
+  -webkit-appearance: none; appearance: none;
+  background: transparent; border: 0;
+  cursor: pointer; z-index: 45;
+}
+.no.aceite-marcado { background: #d2f556 !important; }
+.no.aceite-marcado::after {
+  content: ''; position: absolute; left: 6px; top: 7px;
+  width: 9px; height: 5px;
+  border-left: 2px solid #33420a; border-bottom: 2px solid #33420a;
+  transform: rotate(-45deg);
+}
+
+.caixa-codigo {
+  position: absolute; margin: 0; padding: 0;
+  background: transparent; border: 0; outline: none;
+  text-align: center;
+  font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 30px; font-weight: 800;
+  color: #fff7fa; caret-color: #d2f556;
+  z-index: 44;
+}
+.no.caixa-codigo-fundo { transition: box-shadow 160ms ease; }
+/* Uma borda só: a caixa em foco troca o próprio fio por um de lima, em vez
+   de ganhar um anel por fora somado ao fio que já tinha. */
+.no.caixa-acesa { box-shadow: inset 0 0 0 2px #d2f556 !important; }
+/* A seleção padrão do navegador é um bloco azul, que não existe em lugar
+   nenhum deste design e some com o dígito por cima. */
+.caixa-codigo::selection, .campo-real::selection { background: #d2f556; color: #1a0510; }
+.caixa-codigo::-moz-selection, .campo-real::-moz-selection { background: #d2f556; color: #1a0510; }
+
+.reenvio {
+  position: absolute; z-index: 44; text-align: center;
+  font-weight: 600; color: #e9c7d8;
+}
+.reenvio-botao {
+  font: inherit; font-weight: 700;
+  background: transparent; border: 0; padding: 4px 10px;
+  color: #d2f556; cursor: pointer;
+  text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* --- confirmação antes de perder o que foi digitado ---------------------- */
+.dialogo {
+  position: absolute; inset: 0; z-index: 90;
+  display: flex; align-items: center; justify-content: center;
+  background: rgba(13, 9, 14, 0.74);
+  padding: 24px;
+}
+.dialogo-caixa {
+  width: 100%; max-width: 300px;
+  background: #241121; border: 1px solid rgba(255, 247, 250, 0.14);
+  border-radius: 26px; padding: 24px 22px 18px;
+  font-family: Manrope, system-ui, sans-serif;
+  text-align: center;
+}
+.dialogo-caixa h2 {
+  margin: 0 0 8px; font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 19px; font-weight: 800; color: #fff7fa; letter-spacing: -0.02em;
+}
+.dialogo-caixa p { margin: 0 0 18px; font-size: 13px; line-height: 1.5; color: #e9c7d8; }
+.dialogo-caixa button {
+  display: block; width: 100%; margin-bottom: 8px;
+  font: inherit; font-size: 14px; font-weight: 700;
+  min-height: 48px; border-radius: 24px; cursor: pointer;
+  background: #d2f556; color: #33420a; border: 1px solid #33420a;
+}
+/* Painel de filtro do baralho. Mesma caixa do diálogo, com grupos de escolha
+   única em vez de um parágrafo. A contagem embaixo muda a cada toque, para a
+   pessoa saber o que sobra antes de aplicar. */
+.filtro-caixa { max-width: 320px; text-align: left; }
+.filtro-grupo { margin-bottom: 14px; }
+.filtro-titulo {
+  display: block; margin-bottom: 7px;
+  font-size: 10px; font-weight: 800; letter-spacing: 0.1em;
+  text-transform: uppercase; color: #e9c7d8;
+}
+.filtro-linha { display: flex; flex-wrap: wrap; gap: 6px; }
+.filtro-caixa .filtro-chip {
+  display: inline-flex; align-items: center; justify-content: center;
+  width: auto; margin: 0; padding: 0 14px;
+  min-height: 44px; border-radius: 22px;
+  font: inherit; font-size: 13px; font-weight: 700; cursor: pointer;
+  background: transparent; color: #fff7fa;
+  border: 1px solid rgba(255, 247, 250, 0.3);
+}
+.filtro-caixa .filtro-chip.on {
+  background: #d2f556; color: #33420a; border-color: #33420a;
+}
+.filtro-caixa .filtro-chip:focus-visible,
+.filtro-caixa .filtro-aplicar:focus-visible,
+.filtro-caixa .filtro-limpar:focus-visible {
+  outline: 3px solid #5fe3c0; outline-offset: 2px;
+}
+.filtro-conta {
+  margin: 0 0 14px !important; font-size: 12px; color: #e9c7d8;
+}
+.filtro-conta.vazia { color: #ff9d84; }
+.filtro-caixa .filtro-aplicar[disabled] {
+  opacity: 0.45; cursor: not-allowed;
+}
+
+.dialogo-caixa .dialogo-saida {
+  background: transparent; color: #ff9d84; border: 1px solid rgba(255, 125, 92, 0.5);
+}
+/* Sair para terminar depois não é destruir nada, então não usa o salmão de
+   alerta: é só a segunda escolha. */
+.dialogo-caixa .dialogo-neutra {
+  background: transparent; color: #fff7fa; border: 1px solid rgba(255, 247, 250, 0.45);
+}
+
+/* Fundo do rodapé pregado das telas de formulário: cópia da pintura da tela,
+   recortada na faixa do rodapé. Fica atrás de tudo que foi levantado. */
+.fundo-pe {
+  position: absolute; inset: 0; z-index: 0;
+  overflow: hidden; pointer-events: none;
+}
+
+/* --- lembrete de cadastro pendente ---------------------------------------
+   Superfície própria, igual nos três temas, pelo mesmo motivo do diálogo: é
+   um aviso do sistema, não conteúdo da tela. Fica logo abaixo do cabeçalho
+   para a pessoa saber do bloqueio antes de esbarrar nele. */
+.lembrete-cadastro {
+  position: absolute; z-index: 40;
+  left: 20px; width: 350px;
+  box-sizing: border-box;
+  display: flex; align-items: center; gap: 10px;
+  min-height: 46px; padding: 0 14px;
+  background: #241121; border: 1px solid rgba(255, 247, 250, 0.22);
+  border-radius: 23px;
+  font-family: Manrope, system-ui, sans-serif;
+  text-align: left; cursor: pointer;
+}
+.lembrete-ponto {
+  flex: 0 0 auto; width: 8px; height: 8px; border-radius: 50%;
+  background: #d2f556;
+}
+.lembrete-texto {
+  flex: 1 1 auto; font-size: 12px; font-weight: 600; color: #fff7fa;
+  letter-spacing: -0.01em;
+}
+.lembrete-acao {
+  flex: 0 0 auto; font-size: 11px; font-weight: 800; color: #d2f556;
+  letter-spacing: 0.06em; text-transform: uppercase;
+}
+.lembrete-cadastro:focus-visible {
+  outline: 3px solid #d2f556; outline-offset: 2px;
+}
+
+/* --- lista de salvos sem nada dentro ------------------------------------- */
+.vazio-salvos {
+  position: absolute; z-index: 30;
+  box-sizing: border-box;
+  border: 1px dashed currentColor; border-radius: 26px;
+  padding: 22px 22px 18px;
+  text-align: center;
+  font-family: Manrope, system-ui, sans-serif;
+}
+.vazio-salvos p { margin: 0 0 16px; font-size: 13px; line-height: 1.5; opacity: 0.85; }
+.vazio-salvos button {
+  font: inherit; font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+  font-size: 14px; font-weight: 800; letter-spacing: -0.02em;
+  min-height: 48px; padding: 0 22px; border-radius: 24px; cursor: pointer;
+  background: #d2f556; color: #33420a; border: 1px solid #33420a;
+}
+
+/* --- foco visível --------------------------------------------------------
+   Nada de tirar o anel de foco: quem navega por teclado precisa ver onde
+   está. O anel é lima com um fio escuro por baixo, para aparecer tanto em
+   fundo claro quanto em fundo escuro. */
+.alvo:focus-visible,
+.campo-real:focus-visible,
+.caixa-codigo:focus-visible,
+.aceite-real:focus-visible,
+.botao-nu:focus-visible,
+.reenvio-botao:focus-visible,
+.dialogo-caixa button:focus-visible {
+  outline: 3px solid #d2f556;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 5px rgba(26, 5, 16, 0.55);
+  border-radius: 12px;
+}
+/* Exceção dos campos de texto: o anel lima em volta do poço inteiro ficava
+   pesado e competia com a CTA, e em campo de texto o :focus-visible acende
+   até no toque. Aqui o foco acende o rótulo, o texto digitado e o fio no pé
+   do poço (.campo-aceso), que continua sendo indicador não textual.
+   A caixa do código de 4 dígitos segue a mesma ideia: o fio que ela já tem
+   vira lima (.caixa-acesa), e o anel sai para não haver borda dupla. */
+.campo-real:focus-visible,
+.caixa-codigo:focus-visible {
+  outline: none;
+  box-shadow: none;
+  color: #d2f556;
+}
+.campo-real:focus-visible::placeholder { color: rgba(210, 245, 86, 0.55); }
+.botao-nu { background: transparent; border: 0; padding: 0; cursor: pointer; }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important; }
+}

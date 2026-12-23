@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adota · navegável</title>
+<meta name="claude:search" content="Protótipo navegável de um aplicativo de adoção de animais, em português do Brasil. Traz 52 telas em três versões de cor (rosa, clássica branca e escura) com a navegação real do projeto: baralho de animais, match e super match, cadastro, processo de adoção, doação, eventos e perfil. Um painel ao lado lista as telas e troca o tema, e a tela do celular responde a toque, arraste e transições como no aplicativo. Montado a partir do arquivo de design, para apresentação de portfólio.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+
+<div class="palco">
+
+  <div class="barra">
+    <h1>Adota</h1>
+    <p>Protótipo navegável, montado a partir do Figma. A navegação é a do próprio protótipo: as mesmas ligações, os mesmos destinos, as mesmas transições.</p>
+    <div class="rotulo">···</div>
+    <button type="button" data-acao="voltar">Voltar</button>
+    <select data-acao="tela" aria-label="Ir para uma tela"></select>
+    <label class="campo-barra">
+      Tema
+      <select data-acao="tema" aria-label="Versão de cor do app"></select>
+    </label>
+    <p class="dica">
+      As ações com seta são de arrastar: segure o medalhão e puxe para a direita.<br>
+      O tema também troca dentro do app, no perfil do tutor.<br>
+      <kbd>Esc</kbd> volta uma tela.
+    </p>
+  </div>
+
+  <div class="aparelho">
+    <div class="viewport">
+      <div class="pilha"></div>
+    </div>
+    <!-- Cabeçalho e barra de abas vivem FORA do que rola. O renderizador
+         entrega a tela inteira achatada; o motor levanta esses dois blocos
+         para cá depois de montar, e devolve antes de qualquer transição. -->
+    <div class="fixo fixo-topo"></div>
+    <div class="fixo fixo-base"></div>
+  </div>
+
+</div>
+
+<script src="dados.js"></script>
+<script src="render.js"></script>
+<script src="anim.js"></script>
+<script src="baralho.js"></script>
+<script src="vivo.js"></script>
+<script src="conta.js"></script>
+<script src="chat.js"></script>
+<script src="cadastro.js"></script>
+<script src="perfil.js"></script>
+<script src="secundarias.js"></script>
+<!-- Ferramentas de conferência, não desenham nada: só respondem no console,
+     por AdotaPersonas.rodar() e AdotaQA.rodar(). -->
+<script src="personas.js"></script>
+<script src="qa.js"></script>
+<script src="nav.js"></script>
+<script>
+  document.fonts.ready.then(function () {
+    window.AdotaNav.comecar();
+  });
+</script>
+</body>
+</html>

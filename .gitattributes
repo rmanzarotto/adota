@@ -1,0 +1,3 @@
+# Nada de conversao de quebra de linha. O que o GitHub Pages serve tem que ser
+# byte a byte igual ao que foi conferido no navegavel, inclusive LF nos .js.
+* -text

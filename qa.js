@@ -169,6 +169,18 @@
     });
   }
 
+  // Entrelinha de fonte não é defeito. Um rótulo de 10 px numa pílula de 10 px
+  // "transborda" 2 px porque a caixa de linha da Manrope é maior que o corpo da
+  // letra, e nada some nem encosta em nada. O que estraga a tela é a linha que
+  // não coube: o parágrafo que precisava de três linhas num espaço de duas. Só
+  // isso conta, e por isso a medida é em linha, não em pixel solto.
+  function perdeLinha(tx, caixa, real) {
+    var s = getComputedStyle(tx);
+    var lh = parseFloat(s.lineHeight);
+    if (!lh || isNaN(lh)) lh = (parseFloat(s.fontSize) || 12) * 1.2;
+    return (real - caixa) >= lh * 0.6;
+  }
+
   // --- 5. texto passando do cartão -----------------------------------------
   function textoVazando(nome, achados) {
     var t = telaEl(); if (!t) return;
@@ -186,19 +198,65 @@
       var r = ret(tx, base);
       if (r.h < 4) return;
       var dono = null;
+      // O dono tem de conter a caixa inteira, não só o canto de cima. Testar
+      // o canto fazia um enfeite que cruza o cartão por baixo ser eleito dono
+      // de um texto que nem é dele, e a 11.7 aparecia quebrada sem estar: o
+      // selo CNPJ mora no cartão da ONG, que o cabe, e não na crista ao lado.
       cartoes.forEach(function (c) {
-        if (r.x < c.r.x + 4 || r.x > c.r.x + c.r.w - 4) return;
-        if (r.y < c.r.y + 4 || r.y > c.r.y + c.r.h - 4) return;
+        if (r.x < c.r.x - 1 || r.x + r.w > c.r.x + c.r.w + 1) return;
+        if (r.y < c.r.y - 1 || r.y + r.h > c.r.y + c.r.h + 1) return;
         if (!dono || c.r.w * c.r.h < dono.r.w * dono.r.h) dono = c;
       });
       if (!dono) return;
-      var sobra = (r.y + r.h) - (dono.r.y + dono.r.h);
+      // Medir pela caixa era o furo: um texto cuja caixa cabe no cartão mas
+      // cujo conteúdo precisa de mais uma linha passava limpo, porque o
+      // overflow é visible e a linha extra é desenhada fora da caixa sem
+      // mudar o retângulo dela. Vale o que a tela mostra, não o que o dado diz.
+      var alturaReal = Math.max(tx.scrollHeight, r.h);
+      if (!perdeLinha(tx, r.h, alturaReal)) return;
+      var sobra = (r.y + alturaReal) - (dono.r.y + dono.r.h);
       if (sobra <= 0) return;
       if (animando(tx) || animando(dono.el)) return;
       achados.push({
         regra: 'texto vaza do cartão', tela: curta(nome),
-        o_que: '"' + texto(tx) + '" passa ' + Math.round(sobra) + ' px do cartão ' + dono.n
+        o_que: '"' + texto(tx) + '" passa ' + Math.round(sobra) + ' px do cartão ' + dono.n +
+          (alturaReal > r.h ? ' (caixa de ' + Math.round(r.h) + ' px para ' + Math.round(alturaReal) + ' px de texto)' : '')
       });
+    });
+  }
+
+  // --- 5b. texto que desce em cima do que vem depois ------------------------
+  // Irmã da regra de cima, para o texto que não mora dentro de cartão nenhum.
+  // A linha que sobra é desenhada por cima do próximo bloco, e no tema escuro
+  // isso vira texto sobre texto, quase ilegível.
+  function textoInvade(nome, achados) {
+    var t = telaEl(); if (!t) return;
+    var base = t.getBoundingClientRect();
+    var todos = Array.prototype.slice.call(t.querySelectorAll('.no'));
+    Array.prototype.forEach.call(t.querySelectorAll('.no.tx'), function (tx) {
+      var r = ret(tx, base);
+      if (r.h < 4) return;
+      var alturaReal = Math.max(tx.scrollHeight, r.h);
+      if (!perdeLinha(tx, r.h, alturaReal)) return;
+      if (animando(tx)) return;
+      var fundo = r.y + alturaReal;
+      for (var i = 0; i < todos.length; i++) {
+        var o = todos[i];
+        if (o === tx || tx.contains(o) || o.contains(tx)) continue;
+        var c = ret(o, base);
+        if (c.w < 8 || c.h < 6) continue;
+        if (c.y < r.y + r.h - 1) continue;   // já estava acima ou junto
+        if (c.y >= fundo - 1) continue;      // a sobra não alcança
+        if (c.x + c.w < r.x + 2 || c.x > r.x + r.w - 2) continue;
+        if (animando(o)) continue;
+        achados.push({
+          regra: 'texto invade o de baixo', tela: curta(nome),
+          o_que: '"' + texto(tx) + '" precisa de ' + Math.round(alturaReal) + ' px numa caixa de ' +
+            Math.round(r.h) + ' e desce ' + Math.round(fundo - c.y) + ' px sobre ' +
+            (o.getAttribute('data-n') || 'outro nó')
+        });
+        return;
+      }
     });
   }
 
@@ -206,6 +264,9 @@
   function textoCortado(nome, achados) {
     var t = telaEl(); if (!t) return;
     Array.prototype.forEach.call(t.querySelectorAll('.no.tx'), function (tx) {
+      // Aqui só entra corte de verdade, quando a caixa esconde o que sobra.
+      // Com overflow visible o texto não some, ele transborda, e quem cuida
+      // disso são as duas regras acima.
       if (getComputedStyle(tx).overflow === 'visible') return;
       var sobraX = tx.scrollWidth - tx.clientWidth;
       var sobraY = tx.scrollHeight - tx.clientHeight;
@@ -296,9 +357,30 @@
     });
   }
 
+  // Esperar 70 ms fixos depois de abrir a tela era o buraco maior da bateria.
+  // As regras se recusam a medir nó que ainda está animando, e com razão: a
+  // animação estaciona o nó fora do lugar. Só que aos 70 ms a entrada ainda
+  // está rodando, então quase nada era medido. Na 11.5 eram 98 nós pulados de
+  // 104, ou seja, a tela inteira passava limpa sempre. Agora a bateria espera
+  // a tela parar de se mexer, e só então mede.
+  async function assentar(limite) {
+    var teto = limite || 2600, passo = 110, gasto = 0, anterior = -1;
+    while (gasto < teto) {
+      await esperar(passo); gasto += passo;
+      var t = telaEl();
+      if (!t) continue;
+      var nos = t.querySelectorAll('.no'), mexendo = 0;
+      for (var i = 0; i < nos.length; i++) if (animando(nos[i])) mexendo++;
+      if (mexendo === 0) return gasto;
+      if (mexendo === anterior && gasto >= 900) return gasto;  // parou de cair
+      anterior = mexendo;
+    }
+    return gasto;
+  }
+
   // --- motor ----------------------------------------------------------------
   var POR_TELA = [abasAlcancaveis, alvosCobertos, alvosPequenos, acoesMortas,
-    textoVazando, textoCortado, semSaida, vetorVazando, estouraLargura];
+    textoVazando, textoInvade, textoCortado, semSaida, vetorVazando, estouraLargura];
 
   async function varrerTema(tema, achados, soEssa) {
     if (global.AdotaNav.tema !== tema) {
@@ -310,7 +392,7 @@
       : nomes();
     for (var i = 0; i < lista.length; i++) {
       global.AdotaNav.ir(lista[i], 'INSTANT', 0);
-      await esperar(70);
+      await assentar();
       for (var k = 0; k < POR_TELA.length; k++) {
         try { POR_TELA[k](lista[i], achados); } catch (e) {
           achados.push({ regra: 'erro na própria medição', tela: curta(lista[i]), o_que: String(e).slice(0, 90) });

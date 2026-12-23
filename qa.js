@@ -62,7 +62,13 @@
     Array.prototype.forEach.call(fixo.querySelectorAll('.alvo'), function (a) {
       if (a.getAttribute('data-vivo') !== 'aba') return;
       var r = a.getBoundingClientRect();
-      var topo = document.elementsFromPoint(r.left + r.width / 2, r.top + r.height / 2)[0];
+      var cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+      // elementsFromPoint só responde sobre ponto dentro da janela. Em janela
+      // mais curta que os 844 px do celular a barra cai fora, a pilha volta
+      // vazia e a medição acusava as 135 abas como cobertas. Fora da janela
+      // não é defeito da tela: é falta de espaço para medir, então não conta.
+      if (cx < 0 || cy < 0 || cx > window.innerWidth || cy > window.innerHeight) return;
+      var topo = document.elementsFromPoint(cx, cy)[0];
       if (topo === a || a.contains(topo)) return;
       achados.push({
         regra: 'aba coberta', tela: curta(nome),

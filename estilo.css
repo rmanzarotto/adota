@@ -596,3 +596,43 @@ html, body {
   * { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important; }
 }
+/* --- encaixe do aparelho na janela ------------------------------------ */
+/* Duas coisas acontecem aqui, decididas pelo encaixar() do nav.js.
+ *
+ * A primeira: em janela que não comporta o painel ao lado, o painel sai. No
+ * telefone o protótipo não pode ter uma tela de controles: ali a pessoa
+ * precisa andar pelo app pelas ações da própria tela, como andaria no app de
+ * verdade. O aparelho também perde a moldura, que só faz sentido em cima de
+ * uma mesa.
+ *
+ * A segunda: quando o aparelho não cabe inteiro, ele encolhe em vez de ficar
+ * com o pé cortado. A escala é um transform, e transform não encolhe a caixa
+ * de layout: sem compensar, a caixa continua com 390 por 844 e empurra o
+ * desenho para fora da janela. Daí as margens negativas, que devolvem ao
+ * layout a diferença entre o tamanho desenhado e o tamanho visto. */
+body.compacto { overflow: hidden; }
+
+body.compacto .barra { display: none; }
+
+body.compacto .palco {
+  padding: 0;
+  gap: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+body.compacto .aparelho {
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* Em janela larga e alta não existe transform nenhum, e é isso que mantém a
+ * medição, as capturas e o modo foto funcionando como antes. */
+body.ajustado .aparelho {
+  transform: scale(var(--escala, 1));
+  transform-origin: top center;
+  margin-bottom: calc((var(--escala, 1) - 1) * 844px);
+  margin-left: calc((var(--escala, 1) - 1) * 195px);
+  margin-right: calc((var(--escala, 1) - 1) * 195px);
+}

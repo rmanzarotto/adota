@@ -262,7 +262,9 @@
         { duration: 140, easing: SAIDA, fill: 'forwards' });
       // Marca d'água do toque, no ponto onde o dedo encostou.
       var cai = alvo.getBoundingClientRect();
-      var px = (e.clientX - cai.left), py = (e.clientY - cai.top);
+      // Sob escala, a distância na tela não é a distância dentro do elemento.
+      var escEco = alvo.offsetWidth ? cai.width / alvo.offsetWidth : 1;
+      var px = (e.clientX - cai.left) / escEco, py = (e.clientY - cai.top) / escEco;
       var o = document.createElement('span');
       o.className = 'eco';
       o.style.left = px + 'px';
@@ -519,8 +521,9 @@
     // mais caco ele joga, para o estouro ter peso proporcional.
     function cacos(b, cor, larg) {
       var r = b.getBoundingClientRect(), rc = camada.getBoundingClientRect();
-      var cx0 = r.left - rc.left + r.width / 2;
-      var cy0 = r.top - rc.top + r.height / 2;
+      var escCaco = camada.offsetWidth ? rc.width / camada.offsetWidth : 1;
+      var cx0 = (r.left - rc.left) / escCaco + r.width / escCaco / 2;
+      var cy0 = (r.top - rc.top) / escCaco + r.height / escCaco / 2;
       var total = Math.round(16 + larg * 0.5);
       for (var k = 0; k < total; k++) {
         var fita = k % 3 === 0;

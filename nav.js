@@ -877,6 +877,38 @@
     if (e.key === 'Escape' || (e.key === 'ArrowLeft' && e.altKey)) { voltar(); e.preventDefault(); }
   });
 
+  // --- encaixe na janela -------------------------------------------------
+  // O painel de controles existe para a apresentação no computador. No
+  // telefone ele não pode existir: ali a pessoa anda pelo app pelas ações da
+  // própria tela, que é a experiência que o protótipo precisa entregar. E o
+  // aparelho encolhe quando a janela não o comporta inteiro, em vez de ficar
+  // com o pé cortado.
+  var AP_L = 390, AP_A = 844, BARRA_L = 260, VAO = 28, FOLGA = 48;
+
+  function encaixar() {
+    var L = document.documentElement.clientWidth;
+    var A = document.documentElement.clientHeight;
+    var semBarra = L < BARRA_L + VAO + AP_L + FOLGA;
+    document.body.classList.toggle('compacto', semBarra);
+
+    var dispL = semBarra ? L : L - BARRA_L - VAO - FOLGA;
+    var dispA = semBarra ? A : A - FOLGA;
+    var e = Math.min(dispL / AP_L, dispA / AP_A, 1);
+    e = Math.floor(e * 1000) / 1000;
+
+    if (e >= 1) {
+      document.body.classList.remove('ajustado');
+      document.documentElement.style.removeProperty('--escala');
+    } else {
+      document.documentElement.style.setProperty('--escala', e);
+      document.body.classList.add('ajustado');
+    }
+    return { janela: [L, A], barra: !semBarra, escala: e };
+  }
+
+  window.addEventListener('resize', encaixar);
+  window.addEventListener('orientationchange', encaixar);
+
   // --- arranque ----------------------------------------------------------
   function comecar() {
     viewport = document.querySelector('.viewport');
@@ -884,6 +916,7 @@
     aparelho = document.querySelector('.aparelho');
     fixoTopo = document.querySelector('.fixo-topo');
     fixoBase = document.querySelector('.fixo-base');
+    encaixar();
     document.body.setAttribute('data-tema', ctx.tema);
     montarBarra();
     var inicio = '01 · Splash · Boas-vindas';
@@ -900,6 +933,7 @@
     telaAtual: function () { return nomeAtual; },
     tema: function () { return ctx.tema; },
     trocarTema: trocarTema,
+    encaixar: encaixar,
     acaoBaralho: acaoBaralho,
     // Redesenhar a tela de agora com os dados de agora, sem transição: é o
     // que o painel de filtro precisa depois de refazer a fila do baralho.

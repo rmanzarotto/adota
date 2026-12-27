@@ -893,9 +893,17 @@
 
     var dispL = semBarra ? L : L - BARRA_L - VAO - FOLGA;
     var dispA = semBarra ? A : A - FOLGA;
-    var e = Math.min(dispL / AP_L, dispA / AP_A, 1);
-    e = Math.floor(e * 1000) / 1000;
 
+    // Largura manda na escala, porque os 390 px do desenho não encolhem de
+    // outro jeito. Altura não: em vez de encolher o app inteiro, a janela do
+    // aparelho encurta e o app rola dentro dela, que é exatamente o que
+    // acontece num telefone de tela menor. Assim o texto fica no tamanho em
+    // que foi desenhado, e ninguém precisa de zoom para ler.
+    var e = Math.min(dispL / AP_L, 1);
+    e = Math.floor(e * 1000) / 1000;
+    var alt = Math.max(480, Math.min(AP_A, Math.floor(dispA / e)));
+
+    document.documentElement.style.setProperty('--altura-aparelho', alt + 'px');
     if (e >= 1) {
       document.body.classList.remove('ajustado');
       document.documentElement.style.removeProperty('--escala');
@@ -903,7 +911,7 @@
       document.documentElement.style.setProperty('--escala', e);
       document.body.classList.add('ajustado');
     }
-    return { janela: [L, A], barra: !semBarra, escala: e };
+    return { janela: [L, A], barra: !semBarra, escala: e, altura: alt };
   }
 
   window.addEventListener('resize', encaixar);

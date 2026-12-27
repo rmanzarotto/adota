@@ -610,15 +610,23 @@ html, body {
  * de layout: sem compensar, a caixa continua com 390 por 844 e empurra o
  * desenho para fora da janela. Daí as margens negativas, que devolvem ao
  * layout a diferença entre o tamanho desenhado e o tamanho visto. */
-body.compacto { overflow: hidden; }
+html.compacto, body.compacto { overflow: hidden; height: 100%; }
 
 body.compacto .barra { display: none; }
 
+/* No telefone a página não pode existir: o palco é fixo e do tamanho exato
+ * do que o dedo vê. Sem isso o min-height de 100vh conta a altura com as
+ * barras do navegador recolhidas, que só existe depois de rolar, e sobra a
+ * faixa escura no topo mais a rolagem da página inteira por baixo do app. */
 body.compacto .palco {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 100%;
+  min-height: 0;
+  height: var(--altura-janela, 100dvh);
   padding: 0;
   gap: 0;
-  height: 100vh;
-  height: 100dvh;
   overflow: hidden;
 }
 

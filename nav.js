@@ -690,6 +690,9 @@
     if (!q) {
       if (velho) velho.remove();
       pilha.appendChild(novo);
+      // O caminho sem movimento também começa do topo: sem isso a rolagem da
+      // tela anterior fica de herança.
+      viewport.scrollTop = 0;
       assentar(novo, destino);
       trocando = false;
       return;
@@ -823,6 +826,20 @@
     // participar do sobe-e-entra do conteúdo, senão ele pisca a cada tela.
     fixar(tela);
     global.AdotaAnim.aoEntrar(tela, nome);
+    centrarFundoInteiro(tela);
+  }
+
+  // Numa janela mais curta que o desenho, uma tela de fundo inteiro, sem
+  // cabeçalho pregado nem barra de abas, fica melhor centrada do que presa
+  // no topo: era por isso que o logo do splash ia parar lá embaixo no
+  // celular, com rolagem sobrando. As telas de conteúdo continuam no topo,
+  // onde está o cabeçalho.
+  function centrarFundoInteiro(tela) {
+    if (!viewport || viewport.scrollTop) return;
+    if (!fixoTopo || !fixoBase) return;
+    if (fixoTopo.offsetHeight || fixoBase.offsetHeight) return;
+    var sobra = tela.offsetHeight - viewport.clientHeight;
+    if (sobra > 0) viewport.scrollTop = Math.round(sobra / 2);
   }
 
   // --- barra de apoio fora do aparelho -----------------------------------
@@ -885,11 +902,30 @@
   // com o pé cortado.
   var AP_L = 390, AP_A = 844, BARRA_L = 260, VAO = 28, FOLGA = 48;
 
+  // Num telefone a janela que vale é a que o dedo vê. clientHeight e 100vh
+  // contam a altura com as barras do navegador recolhidas, que só existe
+  // depois de rolar: era daí que vinham a faixa escura no topo e a rolagem
+  // da página inteira por baixo do app. visualViewport mede o que está ali.
+  function alturaVista() {
+    var vv = window.visualViewport;
+    var a = (vv && vv.height) || window.innerHeight ||
+            document.documentElement.clientHeight;
+    return Math.round(a);
+  }
+
   function encaixar() {
+    // Com o teclado aberto a janela visível encolhe. Remedir ali encurtaria
+    // o aparelho no meio da digitação, então a medida anterior fica de pé.
+    var foco = document.activeElement;
+    if (foco && (foco.tagName === 'INPUT' || foco.tagName === 'TEXTAREA')) {
+      return null;
+    }
+
     var L = document.documentElement.clientWidth;
-    var A = document.documentElement.clientHeight;
+    var A = alturaVista();
     var semBarra = L < BARRA_L + VAO + AP_L + FOLGA;
     document.body.classList.toggle('compacto', semBarra);
+    document.documentElement.classList.toggle('compacto', semBarra);
 
     var dispL = semBarra ? L : L - BARRA_L - VAO - FOLGA;
     var dispA = semBarra ? A : A - FOLGA;
@@ -901,8 +937,9 @@
     // que foi desenhado, e ninguém precisa de zoom para ler.
     var e = Math.min(dispL / AP_L, 1);
     e = Math.floor(e * 1000) / 1000;
-    var alt = Math.max(480, Math.min(AP_A, Math.floor(dispA / e)));
+    var alt = Math.max(480, Math.min(AP_A, Math.ceil(dispA / e)));
 
+    document.documentElement.style.setProperty('--altura-janela', A + 'px');
     document.documentElement.style.setProperty('--altura-aparelho', alt + 'px');
     if (e >= 1) {
       document.body.classList.remove('ajustado');
@@ -916,6 +953,9 @@
 
   window.addEventListener('resize', encaixar);
   window.addEventListener('orientationchange', encaixar);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', encaixar);
+  }
 
   // --- arranque ----------------------------------------------------------
   function comecar() {

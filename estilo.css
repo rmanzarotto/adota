@@ -644,3 +644,9 @@ body.ajustado .aparelho {
   margin-left: calc((var(--escala, 1) - 1) * 195px);
   margin-right: calc((var(--escala, 1) - 1) * 195px);
 }
+
+/* No telefone a barra de status desenhada não serve para nada: o aparelho já
+ * tem a dele, logo acima, com a hora de verdade. Duas barras empilhadas só
+ * roubam altura de quem tem pouca. O conteúdo sobe no lugar dela, pelo
+ * recuo negativo que o motor aplica na tela. */
+body.compacto .status { display: none; }

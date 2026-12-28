@@ -505,6 +505,15 @@
     if (!fixoTopo || !fixoBase) return;
     var alturaTela = parseFloat(tela.style.height) || 844;
 
+    // No telefone a barra de status desenhada sai de cena: o aparelho já tem
+    // a dele logo acima, com a hora de verdade. O CSS esconde a peça, e o
+    // recuo negativo aqui faz o resto da tela subir no lugar dela, para que
+    // a altura devolvida vire tela útil em vez de buraco.
+    var barraStatus = tela.querySelector('.status');
+    var hs = (document.body.classList.contains('compacto') && barraStatus)
+      ? Math.round(ret(barraStatus).h) : 0;
+    tela.style.marginTop = hs ? (-hs + 'px') : '';
+
     // Topo: a barra de status sempre, e o Header/App quando a tela tem um.
     var cab = tela.querySelector('[data-n="Header/App"]');
     var baixo = 0;
@@ -525,8 +534,8 @@
       // sombra: sombra no menu já foi recusada.
       fixoTopo.style.boxShadow = 'inset 0 -1px 0 ' +
         (ctx.tema === 'escura' ? 'rgba(255,247,250,0.10)' : 'rgba(26,5,16,0.07)');
-      levantar(tela, { x: 0, y: 0, w: 390, h: baixo }, fixoTopo, 0);
-      fixoTopo.style.height = baixo + 'px';
+      levantar(tela, { x: 0, y: 0, w: 390, h: baixo }, fixoTopo, hs);
+      fixoTopo.style.height = (baixo - hs) + 'px';
     } else {
       fixoTopo.style.background = '';
       fixoTopo.style.boxShadow = '';
@@ -838,8 +847,33 @@
     if (!viewport || viewport.scrollTop) return;
     if (!fixoTopo || !fixoBase) return;
     if (fixoTopo.offsetHeight || fixoBase.offsetHeight) return;
-    var sobra = tela.offsetHeight - viewport.clientHeight;
-    if (sobra > 0) viewport.scrollTop = Math.round(sobra / 2);
+    // A sobra vem da própria rolagem, não da altura desenhada: com a barra
+    // de status fora, a tela útil não é mais a do Figma.
+    var sobra = viewport.scrollHeight - viewport.clientHeight;
+    if (sobra <= 0) return;
+
+    // Centrar só quando não esconde nada. A conta é a folga vazia que o
+    // desenho tem em cima e embaixo: se os dois lados têm pelo menos metade
+    // da sobra, o corte cai no vazio. Numa tela de onboarding, com selo
+    // colado no topo e botão colado no pé, centrar cortaria os dois, então
+    // ela continua presa no topo e rola como qualquer outra.
+    var folga = Math.round(sobra / 2);
+    var alturaTela = tela.offsetHeight;
+    var alto = Infinity, baixo = 0, filhos = tela.children;
+    for (var i = 0; i < filhos.length; i++) {
+      var el = filhos[i];
+      var h = el.offsetHeight, w = el.offsetWidth;
+      if (!h || !w) continue;
+      // Camada de fundo sangrada não conta: ela cobre a tela inteira por
+      // definição e zeraria a folga de qualquer desenho.
+      if (h >= alturaTela * 0.9 && w >= 351) continue;
+      var t = el.offsetTop;
+      if (t < alto) alto = t;
+      if (t + h > baixo) baixo = t + h;
+    }
+    if (alto === Infinity) return;
+    if (alto < folga || (alturaTela - baixo) < folga) return;
+    viewport.scrollTop = folga;
   }
 
   // --- barra de apoio fora do aparelho -----------------------------------
@@ -913,19 +947,30 @@
     return Math.round(a);
   }
 
-  function encaixar() {
-    // Com o teclado aberto a janela visível encolhe. Remedir ali encurtaria
-    // o aparelho no meio da digitação, então a medida anterior fica de pé.
-    var foco = document.activeElement;
-    if (foco && (foco.tagName === 'INPUT' || foco.tagName === 'TEXTAREA')) {
-      return null;
-    }
+  var ultimaL = 0, ultimaA = 0;
 
+  function encaixar() {
     var L = document.documentElement.clientWidth;
     var A = alturaVista();
+
+    // Teclado aberto encolhe a janela visível sem mexer na largura. Remedir
+    // ali encurtaria o aparelho no meio da digitação, então a medida
+    // anterior fica de pé. Só esse caso: girar o aparelho ou mudar o
+    // tamanho da janela muda a largura, ou aumenta a altura, e aí a conta é
+    // refeita mesmo com um campo em foco. Sem essa distinção, bastava tocar
+    // num campo uma vez para o encaixe parar de responder para sempre.
+    var foco = document.activeElement;
+    var digitando = foco && (foco.tagName === 'INPUT' || foco.tagName === 'TEXTAREA');
+    if (digitando && L === ultimaL && A < ultimaA) return null;
+    ultimaL = L; ultimaA = A;
+
     var semBarra = L < BARRA_L + VAO + AP_L + FOLGA;
+    var virou = semBarra !== document.body.classList.contains('compacto');
     document.body.classList.toggle('compacto', semBarra);
     document.documentElement.classList.toggle('compacto', semBarra);
+    // A barra de status desenhada entra e sai com o modo, e quem a levanta
+    // é o fixar: sem repetir aqui, a tela em cena fica com a conta antiga.
+    if (virou && atual) fixar(atual);
 
     var dispL = semBarra ? L : L - BARRA_L - VAO - FOLGA;
     var dispA = semBarra ? A : A - FOLGA;

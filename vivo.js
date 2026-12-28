@@ -31,13 +31,15 @@
   // repetir. Fica nulo enquanto ninguém passou pela agenda.
   var AGENDA = null;
 
-  // Destino de cada aba da barra de baixo. A tela 11 sempre desenha o animal
-  // da vez, então ela serve de casa do baralho seja qual for a carta aberta.
-  // A primeira aba se chama Home, não Match: ela é a porta de entrada do app,
-  // e o rótulo mudava de nome entre telas. A chave é o texto desenhado no
-  // rótulo, então mexer num lado sem o outro quebra a barra inteira.
+  // Destino de cada aba da barra de baixo. A primeira aba se chama Home, não
+  // Match: ela é a porta de entrada do app. A casa dela é o painel do tutor,
+  // a tela 10, e não o baralho. O baralho é um lugar para onde se entra a
+  // partir da home, pelo "Abrir o baralho": apontar a aba direto para ele
+  // fazia quem voltava do perfil cair no meio das cartas, sem ter passado
+  // pela porta. A chave é o texto desenhado no rótulo, então mexer num lado
+  // sem o outro quebra a barra inteira.
   var CASA = {
-    'Home': '11 · Match · Descoberta · Manguito',
+    'Home': '10 · Início · Painel do tutor',
     'Processo': '15 · Processo · Etapas da adoção',
     'Doar': '16 · Doar · Apoio e prestação de contas',
     'Rolês': '17 · Rolês · Eventos perto de você',

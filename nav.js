@@ -1034,3 +1034,31 @@
     ligacoesDe: function (n) { return porTela[n] || []; }
   };
 })(window);
+
+/* A tela não estica: no iPhone, puxar além do começo ou do fim arrasta a página
+   inteira, e o menu de baixo sobe junto. O gesto só passa se houver algo para
+   rolar naquela direção. Com zoom de pinça ou teclado aberto, passa sempre. */
+(function () {
+  var dedo = null;
+  function livre() { var v = window.visualViewport; return v && (v.scale > 1.01 || v.height * v.scale < window.innerHeight * 0.8); }
+  function rola(alvo, dx, dy) {
+    var deitado = Math.abs(dx) > Math.abs(dy), raiz = document.scrollingElement;
+    for (var q = alvo; q && q.nodeType === 1; q = q.parentElement) {
+      var c = getComputedStyle(q), max = deitado ? q.scrollWidth - q.clientWidth : q.scrollHeight - q.clientHeight;
+      if (max <= 1 || !(q === raiz ? c.overflowY !== 'hidden' : /auto|scroll/.test(deitado ? c.overflowX : c.overflowY))) continue;
+      var pos = deitado ? q.scrollLeft : q.scrollTop;
+      if ((deitado ? dx : dy) > 0 ? pos > 0 : pos < max - 1) return true;
+    }
+    return false;
+  }
+  document.addEventListener('touchstart', function (e) {
+    var t = e.touches[0];
+    dedo = e.touches.length === 1 && !(e.target.closest && e.target.closest('input,textarea,select')) ? { x: t.clientX, y: t.clientY, vale: null } : null;
+  }, { passive: true });
+  document.addEventListener('touchmove', function (e) {
+    if (!dedo || e.touches.length > 1 || !e.cancelable || livre()) return;
+    var t = e.touches[0];
+    if (dedo.vale === null) dedo.vale = rola(e.target, t.clientX - dedo.x, t.clientY - dedo.y);
+    if (!dedo.vale) e.preventDefault();
+  }, { passive: false });
+})();

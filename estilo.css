@@ -114,6 +114,7 @@ html, body {
   overflow-y: auto;
   overflow-x: hidden;
   -webkit-overflow-scrolling: touch;
+  overscroll-behavior: none;
   scrollbar-width: none;
 }
 .viewport::-webkit-scrollbar { display: none; }
@@ -610,7 +611,7 @@ html, body {
  * de layout: sem compensar, a caixa continua com 390 por 844 e empurra o
  * desenho para fora da janela. Daí as margens negativas, que devolvem ao
  * layout a diferença entre o tamanho desenhado e o tamanho visto. */
-html.compacto, body.compacto { overflow: hidden; height: 100%; }
+html.compacto, body.compacto { overflow: hidden; height: 100%; overscroll-behavior: none; }
 
 body.compacto .barra { display: none; }
 
